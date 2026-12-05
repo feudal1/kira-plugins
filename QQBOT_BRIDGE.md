@@ -2,23 +2,34 @@
 
 `qqbot_bridge` 是一个本机 QQ C2C 入口：每条消息只截一次桌面图，然后把同一张图交给配置的 harness。
 
-默认后端是 `glm,codex,cursor`：GLM/ZCode、Codex 和 Cursor Agent 并行分析同一张截图。三者默认只读/规划，不会因为 QQ 里一句闲聊就改文件。Cursor CLI 首次使用前，在终端执行 `agent login` 完成登录；也可以用 `QQBOT_HARNESSES=glm,codex` 暂时关闭 Cursor。
+默认后端是 `buddy`（2026-12-05 起）：QQ 消息 + 桌面截图直接 POST 到 game-buddy 陪玩的 `http://127.0.0.1:8797/api/chat`（`source=qq`），由陪玩 AI（角色卡人设）回答，回复进字幕+TTS+对话历史。**陪玩没在跑时回复连不上**——陪玩是游戏进程驱动的，要常驻用 game-buddy `register-boot-task.ps1`。可用 `QQBOT_BUDDY_URL` / `QQBOT_BUDDY_TIMEOUT`（默认 120s）调整。
+
+旧后端仍可用：`QQBOT_HARNESSES=glm,codex,cursor` 让 GLM/ZCode、Codex 和 Cursor Agent 并行分析同一张截图（可与 buddy 混排，如 `buddy,glm`）。三者默认只读/规划，不会因为 QQ 里一句闲聊就改文件。Cursor CLI 首次使用前，在终端执行 `agent login` 完成登录；也可以用 `QQBOT_HARNESSES=glm,codex` 暂时关闭 Cursor。
 
 ## 首次配置
 
-在 `my_python/.env` 写入本机 QQ 官方 Bot 凭据（不要提交）：
+在 `python-tools/.env` 写入本机 QQ 官方 Bot 凭据（已 gitignore，不要提交）：
 
 ```text
 QQBOT_APPID=你的AppID
 QQBOT_SECRET=你的Secret
 ```
 
+## 开机自启（2026-12-05 起本机已注册）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File E:\code\kira-plugins\register-qqbot-task.ps1 -Test   # 注册并立即试跑
+# 卸载：加 -Unregister
+```
+
+登录后无窗口常驻（`qqbot_boot.ps1` 守护，崩溃 10 秒自动重拉），日志看 `python-tools/qqbot_bridge.log`。**安全提示**：不配 `QQBOT_ALLOWED_OPENID` 时谁都能跟机器人聊（能看到你桌面截图的分析）；第一次给自己发条消息，日志里会打出你的 openid，写进 `python-tools/.env` 的 `QQBOT_ALLOWED_OPENID=` 然后重启任务即可锁定。
+
 也可以直接设置同名环境变量。QQ 官方 botpy 的 C2C 回调使用 `message.author.user_openid`，不是 QQ 数字号码；`102653349` 可以作为你要测试的 QQ 账号，但不能直接写入 `QQBOT_ALLOWED_OPENID`。让这个账号先给 Bot 发一条消息，确认回调后再按 openid 做白名单。
 
 安装依赖并检查：
 
 ```powershell
-cd E:\code\code\my_python
+cd E:\code\python-tools
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe -m qqbot_bridge doctor
 ```
@@ -26,13 +37,13 @@ cd E:\code\code\my_python
 启动：
 
 ```bat
-E:\code\code\qqbot_start.bat
+E:\code\kira-plugins\qqbot_start.bat
 ```
 
 不连接 QQ 的本地测试：
 
 ```powershell
-cd E:\code\code\my_python
+cd E:\code\python-tools
 .venv\Scripts\python.exe -m qqbot_bridge dry-run "看看当前桌面，并告诉我下一步该做什么"
 ```
 
