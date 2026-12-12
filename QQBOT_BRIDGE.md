@@ -24,6 +24,24 @@ powershell -ExecutionPolicy Bypass -File E:\code\kira-plugins\register-qqbot-tas
 
 登录后无窗口常驻（`qqbot_boot.ps1` 守护，崩溃 10 秒自动重拉），日志看 `python-tools/qqbot_bridge.log`。**安全提示**：不配 `QQBOT_ALLOWED_OPENID` 时谁都能跟机器人聊（能看到你桌面截图的分析）；第一次给自己发条消息，日志里会打出你的 openid，写进 `python-tools/.env` 的 `QQBOT_ALLOWED_OPENID=` 然后重启任务即可锁定。
 
+### 登录报 11298「接口访问源IP不在白名单」
+
+任务和守护脚本没问题，是 QQ 开放平台把人家的调用 IP 挡了：家宽公网 IP 是动态的，平台侧白名单里还是老 IP。报错长这样：
+
+```text
+接口请求异常，请求连接: https://api.sgroup.qq.com/users/@me, 错误代码: 401,
+返回内容: {'message': '接口访问源IP不在白名单', 'code': 11298, 'err_code': 40023002}
+```
+
+处理：去 [QQ 开放平台](https://q.qq.com/qqbot/) 选中该机器人 → 开发设置 → IP 白名单，把当前公网 IP（`Invoke-RestMethod https://myip.ipip.net` 查）加进去；家庭动态 IP 干脆把白名单清空（留空 = 不限制），否则每次拨号变 IP 都会掉线。改完重启任务：
+
+```powershell
+Stop-ScheduledTask -TaskName 'QQ机器人-开机启动'
+Start-ScheduledTask -TaskName 'QQ机器人-开机启动'
+```
+
+`qqbot_boot.ps1` 识别到这个错误会退避 5 分钟再试，不会每 10 秒撞一次接口。
+
 也可以直接设置同名环境变量。QQ 官方 botpy 的 C2C 回调使用 `message.author.user_openid`，不是 QQ 数字号码；`102653349` 可以作为你要测试的 QQ 账号，但不能直接写入 `QQBOT_ALLOWED_OPENID`。让这个账号先给 Bot 发一条消息，确认回调后再按 openid 做白名单。
 
 安装依赖并检查：
