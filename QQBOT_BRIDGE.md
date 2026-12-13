@@ -16,6 +16,28 @@ cd E:\code\python-tools
 手机常驻版（电脑不在线也能聊）见私有仓库 **qqbot-android**（APK 自带模型 key、直接连 QQ 网关）；
 两边各自独立在线，历史按消息 id 合并去重。
 
+## 群消息（2026-12-13，用户群 767062338）
+
+`app` 里同一个 botpy 连接顺带接 QQ 群：`python-tools/qqbot_bridge/group.py`。
+
+- **回谁**：群主（自己，`member_role=owner`）发的每条都回；别人发的只有 @机器人 或 @群主 才回；
+  其余消息只进「最近群聊」上下文（默认 6 条），不插话。机器自己的消息、其它群、60 秒前的旧消息都跳过。
+- **怎么回**：群消息 → game-buddy `8797 /api/chat`（`source=qqgroup`，人设/记忆/话题台账都共用，
+  电脑开着就照常上字幕 + 津风朗读）；陪玩没在跑时退回工作助手 chat-proxy 8787 纯文本，仍然回。
+  回复走**被动回复**（带原消息 msg_id），一条消息最多 5 段，不占每日主动消息额度。
+- **群 openid**：QQ 只给 `group_openid`（不是群号），第一次收到群消息时自动锁定并写
+  `E:\my_data\qqbot_group\state.json`；同时在网络层记下群主的 `member_openid`（别人 @群主 才能认出来）。
+  想换群/重学：删掉这个 json，或在 `.env` 写 `QQBOT_GROUP_ID=<group_openid>`。
+- **QQ 那边必须开两处**（不开就只有 @机器人 能收到，自己发的收不到）：
+  1. 把机器人拉进群 767062338（群主操作；机器人未上线时只能在开放平台沙箱群里用）；
+  2. 手机 QQ → 该群 → 群成员 → 点机器人头像 → 右上角设置 →
+     「机器人可获取的群聊消息范围」选**获取群内全部消息**（顺手打开「主动在群聊内发言」）。
+     开完群里任意一条消息都会推 `GROUP_MESSAGE_CREATE`（botpy 1.2.1 没这个解析器，
+     `install_group_parsers()` 把两种群事件都原样交给 `on_group_raw`）。
+- 调试：日志搜「群 openid 已锁定」「群消息不进回复」「群消息已回」；自验
+  `.venv\Scripts\python.exe -m unittest qqbot_bridge.test_group -v`。
+- 手机 APK 侧暂不接群（电脑不在线时群里没人回），需要时再照这套规则加。
+
 默认后端是 `buddy`（2026-12-05 起）：QQ 消息 + 桌面截图直接 POST 到 game-buddy 陪玩的 `http://127.0.0.1:8797/api/chat`（`source=qq`），由陪玩 AI（角色卡人设）回答，回复进字幕+TTS+对话历史。**陪玩没在跑时回复连不上**——陪玩是游戏进程驱动的，要常驻用 game-buddy `register-boot-task.ps1`。可用 `QQBOT_BUDDY_URL` / `QQBOT_BUDDY_TIMEOUT`（默认 120s）调整。
 
 旧后端仍可用：`QQBOT_HARNESSES=glm,codex,cursor` 让 GLM/ZCode、Codex 和 Cursor Agent 并行分析同一张截图（可与 buddy 混排，如 `buddy,glm`）。三者默认只读/规划，不会因为 QQ 里一句闲聊就改文件。Cursor CLI 首次使用前，在终端执行 `agent login` 完成登录；也可以用 `QQBOT_HARNESSES=glm,codex` 暂时关闭 Cursor。
