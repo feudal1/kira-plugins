@@ -2,6 +2,20 @@
 
 `qqbot_bridge` 是一个本机 QQ C2C 入口：每条消息只截一次桌面图，然后把同一张图交给配置的 harness。
 
+**聊天记录云同步（2026-12-13）**：电脑端每轮回复后把「用户 + 回复」push 到
+`https://feudal.ifree.page/qqbot/api.php`（`device=pc`），和手机 APK 共用同一份记录。
+凭据在 `python-tools/.env` 的 `QQBOT_CLOUD_URL` / `QQBOT_CLOUD_KEY` / `QQBOT_CLOUD_FTP_*`
+（由 `E:\code\qqbot-android\scripts\make-config.mjs` 补）。看历史：
+
+```powershell
+cd E:\code\python-tools
+.venv\Scripts\python.exe -m qqbot_bridge history --limit 100
+.venv\Scripts\python.exe -m qqbot_bridge history --html E:\my_data\qqbot_history.html   # 本地 HTML，HTTP 不通走 FTP
+```
+
+手机常驻版（电脑不在线也能聊）见私有仓库 **qqbot-android**（APK 自带模型 key、直接连 QQ 网关）；
+两边各自独立在线，历史按消息 id 合并去重。
+
 默认后端是 `buddy`（2026-12-05 起）：QQ 消息 + 桌面截图直接 POST 到 game-buddy 陪玩的 `http://127.0.0.1:8797/api/chat`（`source=qq`），由陪玩 AI（角色卡人设）回答，回复进字幕+TTS+对话历史。**陪玩没在跑时回复连不上**——陪玩是游戏进程驱动的，要常驻用 game-buddy `register-boot-task.ps1`。可用 `QQBOT_BUDDY_URL` / `QQBOT_BUDDY_TIMEOUT`（默认 120s）调整。
 
 旧后端仍可用：`QQBOT_HARNESSES=glm,codex,cursor` 让 GLM/ZCode、Codex 和 Cursor Agent 并行分析同一张截图（可与 buddy 混排，如 `buddy,glm`）。三者默认只读/规划，不会因为 QQ 里一句闲聊就改文件。Cursor CLI 首次使用前，在终端执行 `agent login` 完成登录；也可以用 `QQBOT_HARNESSES=glm,codex` 暂时关闭 Cursor。
