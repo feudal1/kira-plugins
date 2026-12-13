@@ -23,7 +23,9 @@ cd E:\code\python-tools
 - **回谁**：群主（自己，`member_role=owner`）发的每条都回；别人发的只有 @机器人 或 @群主 才回；
   其余消息只进「最近群聊」上下文（默认 6 条），不插话。机器自己的消息、其它群、60 秒前的旧消息都跳过。
 - **怎么回**：群消息 → game-buddy `8797 /api/chat`（`source=qqgroup`，人设/记忆/话题台账都共用，
-  电脑开着就照常上字幕 + 津风朗读）；陪玩没在跑时退回工作助手 chat-proxy 8787 纯文本，仍然回。
+  电脑开着就照常上字幕 + 津风朗读）；陪玩没在跑时退回工作助手 chat-proxy 8787 纯文本，仍然回
+  （chat-proxy 必须点名 `provider`，默认读 `game-buddy/app/config.json` 的 `ai_provider`，
+  不点名会报 `Missing DEEPSEEK_API_KEY`）。
   回复走**被动回复**（带原消息 msg_id），一条消息最多 5 段，不占每日主动消息额度。
 - **群 openid**：QQ 只给 `group_openid`（不是群号），第一次收到群消息时自动锁定并写
   `E:\my_data\qqbot_group\state.json`；同时在网络层记下群主的 `member_openid`（别人 @群主 才能认出来）。
